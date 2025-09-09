@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FridgeChef – Smart Recipe & Grocery Assistant</title>
+  <!-- Tailwind for modern UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Icons / Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Barcode/QR -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root { --card: rgba(255,255,255,.8) }
+    html,body{font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif}
+    .glass{background:var(--card);backdrop-filter:saturate(1.2) blur(10px)}
+    .chip{border:1px solid rgba(0,0,0,.06)}
+    .shadow-soft{box-shadow:0 10px 25px rgba(0,0,0,.07)}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-sky-50 via-emerald-50 to-amber-50 text-gray-800">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 bg-white/70 backdrop-blur border-b">
+    <nav class="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between">
+      <a href="#home" class="text-2xl font-bold text-emerald-700">🥗 FridgeChef</a>
+      <ul class="hidden md:flex gap-6 font-medium">
+        <li><a href="#home" class="hover:text-emerald-700">Home</a></li>
+        <li><a href="#inventory" class="hover:text-emerald-700">Inventory</a></li>
+        <li><a href="#recipes" class="hover:text-emerald-700">Recipes</a></li>
+        <li><a href="#planner" class="hover:text-emerald-700">Meal Planner</a></li>
+        <li><a href="#grocery" class="hover:text-emerald-700">Grocery</a></li>
+        <li><a href="#favorites" class="hover:text-emerald-700">Favorites</a></li>
+        <!-- <li><a href="#settings" class="hover:text-emerald-700">Settings</a></li> -->
+      </ul>
+      <div class="flex items-center gap-3">
+        <select id="languageSelect" class="chip rounded-lg px-2 py-1 text-sm">
+          <option value="en">EN</option>
+          <option value="hi">हिं</option>
+          <option value="ta">தமிழ்</option>
+          <option value="te">తెలు</option>
+        </select>
+        <button id="notifyBtn" class="chip rounded-lg px-3 py-1 text-sm hover:bg-emerald-50">🔔 Enable Alerts</button>
+        <button id="mobileMenu" class="md:hidden chip rounded-lg px-3 py-1">☰</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section id="home" class="relative overflow-hidden">
+    <div class="mx-auto max-w-7xl px-4 py-16 grid md:grid-cols-2 gap-8 items-center">
+      <div>
+        <h1 class="text-4xl md:text-5xl font-extrabold leading-tight text-emerald-800">Cook Smart. Waste Less. Eat Happy.</h1>
+        <p class="mt-4 text-lg text-gray-600">FridgeChef tracks expiry, finds recipes from what you have, plans your week, and builds your grocery list—fast.</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="#recipes" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-xl shadow-soft">Start Cooking</a>
+          <a href="#inventory" class="bg-white chip px-5 py-3 rounded-xl">Add Ingredients</a>
+        </div>
+      </div>
+      <div class="glass rounded-3xl p-6 shadow-soft">
+        <h3 class="font-semibold text-emerald-800 mb-3">Quick Add (with Expiry)</h3>
+        <div class="grid md:grid-cols-2 gap-3">
+          <input id="invName" class="chip rounded-xl px-3 py-2" placeholder="Item e.g. spinach"/>
+          <input id="invQty" class="chip rounded-xl px-3 py-2" placeholder="Qty e.g. 2 bunches"/>
+          <label class="text-sm text-gray-600">Purchase Date<input id="invDate" type="date" class="chip rounded-xl px-3 py-2 w-full"></label>
+          <label class="text-sm text-gray-600">Shelf Life (days)<input id="invShelf" type="number" min="1" class="chip rounded-xl px-3 py-2 w-full" placeholder="5"></label>
+        </div>
+        <div class="mt-3 flex gap-3">
+          <button id="addInvBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl">➕ Add</button>
+          <button id="scanBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl">📷 Scan Barcode</button>
+        </div>
+        <p class="text-xs text-gray-500 mt-2">Tip: Shelf life helps us warn you before items expire.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Inventory & Expiry Tracking -->
+  <section id="inventory" class="mx-auto max-w-7xl px-4 pb-12">
+    <h2 class="text-2xl font-bold text-emerald-800 mb-4">Your Inventory & Expiry</h2>
+    <div id="invList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- Recipes -->
+  <section id="recipes" class="bg-white/60 border-t border-b py-12">
+    <div class="mx-auto max-w-7xl px-4">
+      <h2 class="text-2xl font-bold text-emerald-800 mb-4">Find Recipes from Ingredients</h2>
+      <div class="flex flex-wrap gap-3 items-center">
+        <input id="ingredientInput" class="chip rounded-xl px-3 py-2 flex-1 min-w-[260px]" placeholder="onion, tomato, garlic"/>
+        <input id="recipeDate" type="date" class="chip rounded-xl px-3 py-2"/>
+        <button id="voiceBtn" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl">🎙️ Voice</button>
+        <button id="searchBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl">✨ Get Recipes</button>
+        <button id="fromInvBtn" class="chip rounded-xl px-4 py-2">Use Selected from Inventory</button>
+      </div>
+      <p class="text-sm text-gray-500 mt-2">Separate ingredients with commas. Add the date you bought them for freshness check.</p>
+      <div id="recipeResults" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6"></div>
+    </div>
+  </section>
+
+  <!-- Meal Planner -->
+  <section id="planner" class="mx-auto max-w-7xl px-4 py-12">
+    <h2 class="text-2xl font-bold text-emerald-800 mb-4">Weekly Meal Planner</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4" id="plannerGrid"></div>
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button id="autoPlan" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl">🍴 Auto Suggest</button>
+      <button id="clearPlan" class="chip px-4 py-2 rounded-xl">🗑️ Clear Plan</button>
+      <button id="sharePlan" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl">📤 Share Plan</button>
+    </div>
+  </section>
+
+  <!-- Grocery List  save panikalam, download panikalam -->
+  <section id="grocery" class="bg-white/60 border-t py-12">
+    <div class="mx-auto max-w-7xl px-4">
+      <h2 class="text-2xl font-bold text-emerald-800 mb-4">Grocery List</h2>
+      <div class="flex flex-wrap gap-3 items-center">
+        <input id="groceryInput" class="chip rounded-xl px-3 py-2 flex-1 min-w-[240px]" placeholder="e.g., 2 tomatoes"/>
+        <button id="addGroceryBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl">➕ Add</button>
+        <button id="clearGroceryBtn" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl">🗑️ Clear</button>
+        <button id="downloadGroceryBtn" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-xl">⬇️ Download</button>
+        <button id="shareGroceryBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl">📤 Share</button>
+        <a href="https://www.bigbasket.com/" target="_blank" class="chip px-4 py-2 rounded-xl">🛍️ Order Online</a>
+      </div>
+      <ul id="groceryList" class="mt-4 grid md:grid-cols-2 lg:grid-cols-3 gap-2"></ul>
+    </div>
+  </section>
+
+  <!-- Favorites -->
+  <section id="favorites" class="mx-auto max-w-7xl px-4 py-12">
+    <h2 class="text-2xl font-bold text-emerald-800 mb-4">Favorite Recipes</h2>
+    <div id="favBox" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- Community / Share -->
+  <section id="community" class="mx-auto max-w-7xl px-4 pb-16">
+    <div class="glass rounded-3xl p-6 shadow-soft">
+      <h3 class="text-xl font-semibold text-emerald-800">Community</h3>
+      <p class="text-gray-600">Share any recipe or your weekly plan with friends via your phone's share sheet.</p>
+      <p class="text-sm text-gray-500 mt-1">(We use the Web Share API when available.)</p>
+    </div>
+  </section>
+
+  <!-- Barcode Modal iudu iruku aana pakanum -->
+  <div id="scanModal" class="hidden fixed inset-0 bg-black/50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-4 max-w-lg w-full">
+      <div class="flex items-center justify-between mb-2">
+        <h4 class="font-semibold">Scan Barcode</h4>
+        <button id="closeScan" class="text-sm chip px-2 py-1 rounded">✖</button>
+      </div>
+      <div id="reader" class="rounded-xl overflow-hidden"></div>
+    </div>
+  </div>
+
+  <!-- Templates -->
+  <template id="invCardTpl">
+    <div class="glass rounded-2xl p-4 shadow-soft">
+      <div class="flex items-center justify-between">
+        <h4 class="font-semibold text-emerald-900 inv-name">Item</h4>
+        <span class="text-xs px-2 py-1 rounded-full inv-badge">status</span>
+      </div>
+      <p class="text-sm text-gray-600 inv-meta"></p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <label class="chip px-2 py-1 rounded cursor-pointer text-sm"><input type="checkbox" class="mr-1 align-middle select-inv"> Select</label>
+        <button class="chip px-3 py-1 rounded text-sm add-to-recipes">➕ Recipes</button>
+        <button class="chip px-3 py-1 rounded text-sm remove-inv">🗑️ Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="recipeCardTpl">
+    <div class="glass rounded-2xl p-4 shadow-soft">
+      <h4 class="font-semibold text-emerald-900 rc-name">Recipe</h4>
+      <p class="text-sm text-gray-600 rc-meta"></p>
+      <p class="text-sm text-gray-700 mt-2 rc-steps"></p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button class="chip px-3 py-1 rounded add-fav">❤️ Save</button>
+        <button class="chip px-3 py-1 rounded add-to-day">📆 Add to Day</button>
+        <button class="chip px-3 py-1 rounded share-recipe">📤 Share</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- JS Logic -->
+  <script>
+  // ======== Storage ========
+  const store = {
+    key(k){ return `fc_${k}` },
+    get(k, d){ try{ return JSON.parse(localStorage.getItem(store.key(k))) ?? d }catch{ return d }},
+    set(k, v){ localStorage.setItem(store.key(k), JSON.stringify(v)) }
+  }
+
+  // ======== Data (offline demo DB with nutrition & substitutions) ========
+  const RECIPES = [
+    {name:'Spinach Omelet', ingredients:['spinach','eggs'], kcal:220, protein:14, steps:'Beat 2 eggs, mix chopped spinach, salt & pepper. Cook on pan until set.'},
+    {name:'Creamy Spinach Pasta', ingredients:['spinach','milk','garlic'], kcal:480, protein:16, steps:'Boil pasta. Sauté garlic & spinach in butter, add milk/cream, toss pasta.'},
+    {name:'Tomato Rice', ingredients:['rice','tomato','onions'], kcal:410, protein:9, steps:'Sauté onions, add tomato & spices, mix with cooked rice.'},
+    {name:'Bread Pizza', ingredients:['bread','cheese','tomato'], kcal:350, protein:12, steps:'Top bread with sauce/veggies & cheese. Toast until melty.'},
+    {name:'Garlic Chicken', ingredients:['chicken','garlic'], kcal:330, protein:28, steps:'Marinate chicken with garlic, chili, salt. Grill or pan-sear.'},
+    {name:'Curd Rice', ingredients:['rice','yogurt'], kcal:300, protein:8, steps:'Mix cooked rice with yogurt, temper with mustard & curry leaves.'}
+  ];
+  const SUBS = {
+    spinach:'kale or amaranth', eggs:'flax gel (1 tbsp flax + 3 tbsp water)', milk:'oat/almond milk',
+    tomato:'canned tomatoes', butter:'olive oil/ghee', cheese:'nutritional yeast/vegan cheese',
+    onions:'shallots/leeks', garlic:'garlic powder', chicken:'tofu/paneer', rice:'quinoa/couscous'
+  };
+  const BARCODE_MAP = { // demo UPC/EAN → item names
+    '8901063010845':'milk', '8908001157980':'bread', '8901491100164':'eggs', '8901111111111':'tomato'
+  };
+
+  // ======== State ========
+  let inventory = store.get('inventory', []); // {name, qty, date, shelf}
+  let favorites = store.get('favorites', []); // recipe names
+  let planner = store.get('planner', Array(7).fill(''));
+  let grocery = store.get('grocery', []);
+
+  // ======== Helpers ========
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => document.querySelectorAll(sel);
+  const fmt = d => new Date(d).toLocaleDateString();
+  const today = () => new Date();
+  function daysBetween(a,b){ return Math.floor((b - a) / (1000*60*60*24)); }
+  function statusFor(item){
+    const added = new Date(item.date);
+    const days = daysBetween(added, today());
+    const left = item.shelf - days;
+    return { daysOld: days, daysLeft: left, status: left < 0 ? 'Expired' : left <= 2 ? 'Use Soon' : 'Fresh' };
+  }
+
+  // ======== UI Renders ========
+  function renderInventory(){
+    const box = $('#invList'); box.innerHTML = '';
+    if(inventory.length===0){ box.innerHTML = '<p class="text-gray-500">No items yet. Add some above 👆</p>'; return; }
+    const tpl = $('#invCardTpl');
+    inventory.forEach((it,idx)=>{
+      const s = statusFor(it);
+      const node = tpl.content.cloneNode(true);
+      node.querySelector('.inv-name').textContent = `${it.name} · ${it.qty}`;
+      node.querySelector('.inv-meta').textContent = `Bought ${fmt(it.date)} · Shelf ${it.shelf}d · ${s.daysOld}d old · ${Math.max(s.daysLeft,0)}d left`;
+      const badge = node.querySelector('.inv-badge');
+      badge.textContent = s.status;
+      badge.className = `text-xs px-2 py-1 rounded-full inv-badge ${s.status==='Expired'?'bg-rose-100 text-rose-700':s.status==='Use Soon'?'bg-amber-100 text-amber-700':'bg-emerald-100 text-emerald-700'}`;
+      node.querySelector('.add-to-recipes').onclick = ()=>{
+        $('#ingredientInput').value = mergeIngredients($('#ingredientInput').value, it.name);
+        window.location.hash = '#recipes';
+      };
+      node.querySelector('.remove-inv').onclick = ()=>{ inventory.splice(idx,1); store.set('inventory', inventory); renderInventory(); };
+      const checkbox = node.querySelector('.select-inv');
+      if (checkbox) {
+        checkbox.onchange = (e)=>{ it.selected = e.target.checked; };
+      }
+      box.appendChild(node);
+    });
+  }
+
+  function renderRecipes(list){
+    const box = $('#recipeResults'); box.innerHTML = '';
+    if(!list || list.length===0){ box.innerHTML = '<p class="text-gray-500">No recipes—try different ingredients.</p>'; return; }
+    const tpl = $('#recipeCardTpl');
+    list.forEach(rec=>{
+      const node = tpl.content.cloneNode(true);
+      node.querySelector('.rc-name').textContent = rec.name;
+      node.querySelector('.rc-meta').textContent = `Calories: ${rec.kcal} · Protein: ${rec.protein}g · Uses: ${rec.ingredients.join(', ')}`;
+      node.querySelector('.rc-steps').textContent = rec.steps + (SUBS[rec.ingredients[0]]?` · Substitute tip: ${SUBS[rec.ingredients[0]]}.`:'');
+      node.querySelector('.add-fav').onclick = ()=>{ if(!favorites.includes(rec.name)){ favorites.push(rec.name); store.set('favorites', favorites); renderFavorites(); alert('Saved to favorites'); } };
+      node.querySelector('.add-to-day').onclick = ()=>{
+        const day = prompt('Add to which day? 1=Mon ... 7=Sun');
+        const d = parseInt(day,10); if(d>=1 && d<=7){ planner[d-1] = rec.name; store.set('planner', planner); renderPlanner(); }
+      };
+      node.querySelector('.share-recipe').onclick = ()=>{ shareText(`${rec.name}\n${rec.steps}`); };
+      box.appendChild(node);
+    });
+  }
+
+  function renderPlanner(){
+    const box = $('#plannerGrid'); box.innerHTML = '';
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    days.forEach((d,i)=>{
+      const card = document.createElement('div');
+      card.className = 'glass rounded-2xl p-4 shadow-soft';
+      const title = document.createElement('div'); title.className='font-semibold text-emerald-900'; title.textContent=d;
+      const meal = document.createElement('div'); meal.className='text-gray-700 mt-2'; meal.textContent = planner[i]||'—';
+      const btns = document.createElement('div'); btns.className='mt-3 flex gap-2 flex-wrap';
+      const set = document.createElement('button'); set.className='chip px-3 py-1 rounded'; set.textContent='Set'; set.onclick=()=>{
+        const name = prompt('Enter recipe name'); if(name!==null){ planner[i]=name; store.set('planner', planner); renderPlanner(); }
+      };
+      const clr = document.createElement('button'); clr.className='chip px-3 py-1 rounded'; clr.textContent='Clear'; clr.onclick=()=>{ planner[i]=''; store.set('planner', planner); renderPlanner(); };
+      btns.append(set, clr);
+      card.append(title, meal, btns); box.append(card);
+    });
+  }
+
+  function renderFavorites(){
+    const box = $('#favBox'); box.innerHTML = '';
+    if(favorites.length===0){ box.innerHTML = '<p class="text-gray-500">No favorites yet.</p>'; return; }
+    favorites.forEach(name=>{
+      const div = document.createElement('div');
+      div.className='glass rounded-2xl p-4 shadow-soft flex items-center justify-between';
+      div.innerHTML = `<span>❤️ ${name}</span>`;
+      const btn = document.createElement('button'); btn.className='chip px-3 py-1 rounded'; btn.textContent='Remove';
+      btn.onclick=()=>{ favorites = favorites.filter(f=>f!==name); store.set('favorites', favorites); renderFavorites(); };
+      div.append(btn); box.append(div);
+    });
+  }
+
+  function renderGrocery(){
+    const ul = $('#groceryList'); ul.innerHTML='';
+    if(grocery.length===0){ ul.innerHTML = '<li class="text-gray-500">List empty.</li>'; return; }
+    grocery.forEach((g,i)=>{
+      const li=document.createElement('li'); li.className='glass rounded-xl p-3 shadow-soft flex items-center justify-between';
+      li.innerHTML = `<span>🛒 ${g}</span>`;
+      const del=document.createElement('button'); del.className='chip px-3 py-1 rounded'; del.textContent='Delete'; del.onclick=()=>{ grocery.splice(i,1); store.set('grocery', grocery); renderGrocery(); };
+      ul.appendChild(li); li.appendChild(del);
+    })
+  }
+
+  // ======== Feature Logic ========
+  function mergeIngredients(str, add){
+    const set = new Set((str||'').split(',').map(s=>s.trim()).filter(Boolean));
+    set.add(add); return Array.from(set).join(', ');
+  }
+
+  function findRecipesByIngredients(input){
+    const parts = input.split(',').map(s=>s.trim()).filter(Boolean);
+    return RECIPES.filter(r => r.ingredients.some(i => parts.includes(i)));
+  }
+
+  function shareText(text){
+    if(navigator.share){ navigator.share({ text }).catch(()=>{}); }
+    else { navigator.clipboard?.writeText(text); alert('Copied to clipboard.'); }
+  }
+
+  // Notifications (Permission + expiry reminders)
+  async function requestNotify(){
+    if(!('Notification' in window)) { alert('Notifications not supported.'); return; }
+    const p = await Notification.requestPermission();
+    if(p==='granted') new Notification('FridgeChef notifications enabled ✅');
+  }
+  function checkExpiryAndNotify(){
+    if(!('Notification' in window)) return;
+    inventory.forEach(it=>{
+      const s = statusFor(it);
+      if(s.status==='Use Soon'){ new Notification(`${it.name} use soon`, { body:`${s.daysLeft} days left` }); }
+      if(s.status==='Expired'){ new Notification(`${it.name} expired`, { body:`Bought ${fmt(it.date)}` }); }
+    });
+  }
+
+  // Voice input (Web Speech API)
+  function startVoice(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ alert('Speech Recognition not supported in this browser.'); return; }
+    const r = new SR(); r.lang='en-US'; r.interimResults=false; r.onresult=(e)=>{
+      $('#ingredientInput').value = e.results[0][0].transcript.toLowerCase();
+    }; r.onerror=(e)=>alert('Voice error: '+e.error); r.start();
+  }
+
+  // Barcode scan modal
+  let html5Qr;
+  function openScanner(){ $('#scanModal').classList.remove('hidden');
+    if(!html5Qr){ html5Qr = new Html5Qrcode("reader"); }
+    Html5Qrcode.getCameras().then(cams=>{
+      const id = cams[0]?.id; if(!id){ alert('No camera'); return; }
+      html5Qr.start( id, { fps: 10, qrbox: 250 }, onScanSuccess );
+    }).catch(()=> alert('Camera access denied'));
+  }
+  function closeScanner(){ $('#scanModal').classList.add('hidden'); try{ html5Qr?.stop(); }catch{} }
+  function onScanSuccess(decodedText){
+    // Map barcode → item
+    const name = BARCODE_MAP[decodedText] || 'unknown-item';
+    if(name==='unknown-item'){ alert('Unknown code: '+decodedText); return; }
+    $('#invName').value = name; closeScanner();
+  }
+
+  // ======== Event Bindings ========
+  document.addEventListener('DOMContentLoaded', ()=>{
+    renderInventory(); renderPlanner(); renderFavorites(); renderGrocery();
+
+    // Add inventory
+    $('#addInvBtn').onclick = ()=>{
+      const name=$('#invName').value.trim(); if(!name) return alert('Enter item name');
+      const qty=$('#invQty').value.trim()||'1';
+      const date=$('#invDate').value||new Date().toISOString().slice(0,10);
+      const shelf=parseInt($('#invShelf').value||'5',10);
+      inventory.push({name, qty, date, shelf}); store.set('inventory', inventory);
+      $('#invName').value=''; $('#invQty').value=''; $('#invDate').value=''; $('#invShelf').value='';
+      renderInventory(); checkExpiryAndNotify();
+    };
+
+    // Scanner
+    $('#scanBtn').onclick = openScanner; $('#closeScan').onclick = closeScanner;
+
+    // Recipes
+    $('#voiceBtn').onclick = startVoice;
+    $('#searchBtn').onclick = ()=>{
+      const input = $('#ingredientInput').value.toLowerCase();
+      const date = $('#recipeDate').value; // optional for warning
+      if(!input) return alert('Enter ingredients');
+      const list = findRecipesByIngredients(input);
+      renderRecipes(list);
+      if(date){
+        const diff = daysBetween(new Date(date), today()); if(diff>5){
+          const warn = document.createElement('div'); warn.className='glass rounded-xl p-3 text-rose-700 bg-rose-50 border border-rose-100 my-3';
+          warn.textContent = `⚠️ Your ingredients are ${diff} days old. Consider using them today.`;
+          $('#recipeResults').prepend(warn);
+        }
+      }
+    };
+    $('#fromInvBtn').onclick = ()=>{
+      const selected = inventory.filter(i=>i.selected).map(i=>i.name);
+      if(selected.length===0) return alert('Select items in inventory first');
+      $('#ingredientInput').value = selected.join(', ');
+      $('#searchBtn').click();
+    };
+
+    // Planner
+    $('#autoPlan').onclick = ()=>{
+      // pick first 7 favorites or recipe names
+      const pool = [...favorites, ...RECIPES.map(r=>r.name)];
+      planner = planner.map((_,i)=> pool[i % pool.length] || '');
+      store.set('planner', planner); renderPlanner();
+    };
+    $('#clearPlan').onclick = ()=>{ planner = Array(7).fill(''); store.set('planner', planner); renderPlanner(); };
+    $('#sharePlan').onclick = ()=>{ shareText('My Weekly Plan\n' + ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>`${d}: ${planner[i]||'-'}`).join('\n')); };
+
+    // Grocery
+    $('#addGroceryBtn').onclick = ()=>{ const v=$('#groceryInput').value.trim(); if(!v) return; grocery.push(v); store.set('grocery', grocery); $('#groceryInput').value=''; renderGrocery(); };
+    $('#clearGroceryBtn').onclick = ()=>{ if(confirm('Clear all items?')){ grocery=[]; store.set('grocery', grocery); renderGrocery(); } };
+    $('#downloadGroceryBtn').onclick = ()=>{
+      if(grocery.length===0) return alert('List empty');
+      const blob = new Blob([grocery.map((g,i)=>`${i+1}. ${g}`).join('\n')], {type:'text/plain'});
+      const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='GroceryList.txt'; a.click(); URL.revokeObjectURL(url);
+    };
+    $('#shareGroceryBtn').onclick = ()=>{ shareText('Grocery List\n' + grocery.map((g,i)=>`${i+1}. ${g}`).join('\n')); };
+
+    // Notifications
+    $('#notifyBtn').onclick = requestNotify;
+
+    // Language (lightweight dictionary for core labels)
+    const L = {
+      hi:{'Cook Smart. Waste Less. Eat Happy.':'स्मार्ट खाना बनाएं, बर्बादी कम करें, खुश रहें।','Grocery List':'किराना सूची'},
+      ta:{'Cook Smart. Waste Less. Eat Happy.':'சமையல் ஸ்மார்ட், வீணா இல்லை, ஹேப்பி ஈட்','Grocery List':'மளிகைப் பட்டியல்'},
+      te:{'Cook Smart. Waste Less. Eat Happy.':'స్మార్ట్ కుకింగ్, వృధా లేని ఆనంద భోజనం','Grocery List':'కిరాణా జాబితా'}
+    };
+    $('#languageSelect').onchange = (e)=>{
+      const lang = e.target.value; if(lang==='en') return location.reload();
+      // Minimal demo: replace a couple of phrases
+      document.querySelectorAll('h1, h2').forEach(el=>{
+        const t = el.textContent.trim(); if(L[lang] && L[lang][t]) el.textContent = L[lang][t];
+      });
+    };
+
+    // Run initial expiry check (silent)
+    setTimeout(checkExpiryAndNotify, 1000);
+  });
+  </script>
+</body>
+</html>
